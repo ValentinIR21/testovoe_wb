@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Tracker</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #f5f7fa;
+            --white: #ffffff;
+            --border: #e2e8f0;
+            --text: #1a202c;
+            --muted: #718096;
+            --accent: #4f46e5;
+            --accent-h: #4338ca;
+            --success: #059669;
+            --error: #dc2626;
+            --radius: 10px;
+            --shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 4px 16px rgba(0, 0, 0, .06);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 40px 16px 80px;
+        }
+
+        .container {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .search {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        .search input {
+            flex: 1;
+            height: 44px;
+            padding: 0 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-family: monospace;
+            background: var(--white);
+            outline: none;
+            transition: border-color .15s;
+        }
+
+        .search input:focus {
+            border-color: var(--accent);
+        }
+
+        .search input::placeholder {
+            color: #b0b8c4;
+        }
+
+        .search button {
+            height: 44px;
+            padding: 0 22px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .15s;
+            white-space: nowrap;
+        }
+
+        .search button:hover {
+            background: var(--accent-h);
+        }
+
+        .error-msg {
+            display: none;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: var(--error);
+            border-radius: var(--radius);
+            padding: 12px 16px;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .error-msg.visible {
+            display: block;
+        }
+
+        .card {
+            display: none;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .card.visible {
+            display: block;
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            background: var(--accent);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .card-header .uid {
+            font-family: monospace;
+            font-size: 13px;
+            opacity: .9;
+        }
+
+        .card-header .tag {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .5px;
+            background: rgba(255, 255, 255, .2);
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        .section {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section:last-child {
+            border-bottom: none;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+
+        .fields {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px 20px;
+        }
+
+        .field-label {
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 2px;
+        }
+
+        .field-value {
+            font-size: 14px;
+            font-weight: 500;
+            word-break: break-all;
+        }
+
+        .field-value.mono {
+            font-family: monospace;
+            font-size: 12px;
+            font-weight: 400;
+        }
+
+        .field-value.amount {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--success);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 6px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: #f9fafb;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            background: #e0e7ff;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .sale {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .publish {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+        }
+
+        .publish h2 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .publish textarea {
+            width: 100%;
+            height: 160px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            resize: vertical;
+            outline: none;
+            transition: border-color .15s;
+            margin-bottom: 10px;
+        }
+
+        .publish textarea:focus {
+            border-color: var(--accent);
+        }
+
+        .publish button {
+            height: 38px;
+            padding: 0 18px;
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s;
+        }
+
+        .publish button:hover {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .pub-status {
+            margin-top: 8px;
+            font-size: 13px;
+            min-height: 18px;
+        }
+
+        .pub-status.ok {
+            color: var(--success);
+        }
+
+        .pub-status.err {
+            color: var(--error);
+        }
+
+        .divider {
+            margin: 28px 0;
+            border: none;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <header>
+            <h1>Order Tracker</h1>
+            <p>Введите UID заказа, чтобы получить информацию о нём</p>
+        </header>
+
+        <div class="search">
+            <input id="uid-input" type="text" placeholder="b563feb7b2b84b6test" autocomplete="off" spellcheck="false">
+            <button onclick="search()">Найти</button>
+        </div>
+
+        <div class="error-msg" id="error-msg"></div>
+
+        <div class="card" id="order-card"></div>
+
+        <hr class="divider">
+
+        <div class="publish">
+            <h2>Опубликовать заказ в Kafka</h2>
+            <textarea id="publish-json"></textarea>
+            <button onclick="publish()">Отправить</button>
+            <div class="pub-status" id="pub-status"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const SAMPLE = {
+            order_uid: "b563feb7b2b84b6test",
+            track_number: "WBILMTESTTRACK",
+            entry: "WBIL",
+            delivery: {
+                name: "Test Testov", phone: "+9720000000", zip: "2639809",
+                city: "Kiryat Mozkin", address: "Ploshad Mira 15", region: "Kraiot", email: "test@gmail.com"
+            },
+            payment: {
+                transaction: "b563feb7b2b84b6test", request_id: "", currency: "USD",
+                provider: "wbpay", amount: 1817, payment_dt: 1637907727,
+                bank: "alpha", delivery_cost: 1500, goods_total: 317, custom_fee: 0
+            },
+            items: [{
+                chrt_id: 9934930, track_number: "WBILMTESTTRACK", price: 453,
+                rid: "ab4219087a764ae0btest", name: "Mascaras", sale: 30, size: "0",
+                total_price: 317, nm_id: 2389212, brand: "Vivienne Sabo", status: 202
+            }],
+            locale: "en", internal_signature: "", customer_id: "test",
+            delivery_service: "meest", shardkey: "9", sm_id: 99,
+            date_created: "2021-11-26T06:22:19Z", oof_shard: "1"
+        };
+
+        document.getElementById('publish-json').value = JSON.stringify(SAMPLE, null, 2);
+
+        document.getElementById('uid-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') search();
+        });
+
+        async function search() {
+            const uid = document.getElementById('uid-input').value.trim();
+            const errEl = document.getElementById('error-msg');
+            const card = document.getElementById('order-card');
+
+            errEl.classList.remove('visible');
+            card.classList.remove('visible');
+
+            if (!uid) { showError('Введите UID заказа'); return; }
+
+            try {
+                const res = await fetch(`/order/${encodeURIComponent(uid)}`);
+                if (res.status === 404) { showError(`Заказ «${uid}» не найден`); return; }
+                if (!res.ok) { showError('Ошибка сервера: ' + res.status); return; }
+                const order = await res.json();
+                renderOrder(order);
+            } catch (e) {
+                showError('Не удалось подключиться к серверу');
+            }
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('error-msg');
+            el.textContent = msg;
+            el.classList.add('visible');
+        }
+
+        function renderOrder(o) {
+            const card = document.getElementById('order-card');
+            const curr = o.payment?.currency || '';
+            const fmt = (n) => Number(n).toLocaleString('ru-RU');
+            const dash = (v) => v || '—';
+
+            card.innerHTML = `
+      <div class="card-header">
+        <div>
+          <div style="font-weight:700;font-size:15px">Заказ</div>
+          <div class="uid">${o.order_uid}</div>
+        </div>
+        <span class="tag">${o.entry || 'N/A'}</span>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Основное</div>
+        <div class="fields">
+          <div>
+            <div class="field-label">Трек-номер</div>
+            <div class="field-value mono">${dash(o.track_number)}</div>
+          </div>
+          <div>
+            <div class="field-label">Клиент</div>
+            <div class="field-value">${dash(o.customer_id)}</div>
+          </div>
+          <div>
+            <div class="field-label">Служба доставки</div>
+            <div class="field-value">${dash(o.delivery_service)}</div>
+          </div>
+          <div>
+            <div class="field-label">Дата создания</div>
+            <div class="field-value">${o.date_created ? new Date(o.date_created).toLocaleString('ru-RU') : '—'}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Доставка</div>
+        <div class="fields">
+          <div><div class="field-label">Получатель</div><div class="field-value">${dash(o.delivery?.name)}</div></div>
+          <div><div class="field-label">Телефон</div><div class="field-value mono">${dash(o.delivery?.phone)}</div></div>
+          <div><div class="field-label">Email</div><div class="field-value">${dash(o.delivery?.email)}</div></div>
+          <div><div class="field-label">Город</div><div class="field-value">${dash(o.delivery?.city)}, ${dash(o.delivery?.region)}</div></div>
+          <div><div class="field-label">Адрес</div><div class="field-value">${dash(o.delivery?.address)}</div></div>
+          <div><div class="field-label">ZIP</div><div class="field-value mono">${dash(o.delivery?.zip)}</div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Оплата</div>
+        <div class="fields">
+          <div>
+            <div class="field-label">Сумма</div>
+            <div class="field-value amount">${fmt(o.payment?.amount)} ${curr}</div>
+          </div>
+          <div><div class="field-label">Провайдер</div><div class="field-value">${dash(o.payment?.provider)}</div></div>
+          <div><div class="field-label">Банк</div><div class="field-value">${dash(o.payment?.bank)}</div></div>
+          <div><div class="field-label">Доставка</div><div class="field-value">${fmt(o.payment?.delivery_cost)} ${curr}</div></div>
+          <div><div class="field-label">Товары</div><div class="field-value">${fmt(o.payment?.goods_total)} ${curr}</div></div>
+          <div><div class="field-label">Transaction</div><div class="field-value mono">${dash(o.payment?.transaction)}</div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Товары (${(o.items || []).length})</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Название</th>
+              <th>Бренд</th>
+              <th>Цена</th>
+              <th>Скидка</th>
+              <th>Итого</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(o.items || []).map(item => `
+              <tr>
+                <td>${item.name}</td>
+                <td>${item.brand}</td>
+                <td>${fmt(item.price)} ${curr}</td>
+                <td>${item.sale > 0 ? `<span class="sale">−${item.sale}%</span>` : '—'}</td>
+                <td><strong>${fmt(item.total_price)} ${curr}</strong></td>
+                <td><span class="badge">${item.status}</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+            card.classList.add('visible');
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        async function publish() {
+            const statusEl = document.getElementById('pub-status');
+            const raw = document.getElementById('publish-json').value.trim();
+
+            statusEl.className = 'pub-status';
+            statusEl.textContent = '';
+
+            let body;
+            try {
+                body = JSON.parse(raw);
+            } catch (e) {
+                statusEl.className = 'pub-status err';
+                statusEl.textContent = '✗ Невалидный JSON: ' + e.message;
+                return;
+            }
+
+            try {
+                const res = await fetch('/order/publish', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    statusEl.className = 'pub-status ok';
+                    statusEl.textContent = `✓ Принято: ${data.order_uid}`;
+                } else {
+                    statusEl.className = 'pub-status err';
+                    statusEl.textContent = '✗ ' + (data.error || 'Ошибка сервера');
+                }
+            } catch (e) {
+                statusEl.className = 'pub-status err';
+                statusEl.textContent = '✗ Нет связи с сервером';
+            }
+        }
+    </script>
+</body>
+
+</html>
